@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Xcode / build
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdata
+xcuserdata/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Theos toolchain (cài local, không commit)
+theos/
+
+# Logs / temp
+*.log
+/tmp/
+*.ipa
+*.dSYM/
+
+# Secrets / env
+.env
+.env.*
+*.pem
+*.p12
+credentials.*
+**/Secrets/

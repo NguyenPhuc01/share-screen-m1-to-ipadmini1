@@ -1,0 +1,47 @@
+#!/bin/bash
+# Build IPadMirror.app (armv7, iOS 6.1+) bằng SDK iOS 9.3 có sẵn trong theos/.
+# VideoToolbox được dlopen lúc chạy (private trên iOS 6, public trên iOS 8+).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+SDK="$ROOT/../../theos/sdks/iPhoneOS9.3.sdk"
+OUT="$ROOT/build"
+APP="$OUT/IPadMirror.app"
+
+rm -rf "$OUT"
+mkdir -p "$APP"
+
+# Lọc cảnh báo tbd của SDK cũ; lỗi compiler thật vẫn làm fail qua pipefail + test -x.
+set +e
+xcrun clang \
+  -arch armv7 \
+  -isysroot "$SDK" \
+  -miphoneos-version-min=6.1 \
+  -fobjc-arc \
+  -O2 \
+  -Wall \
+  -framework UIKit \
+  -framework Foundation \
+  -framework CoreMedia \
+  -framework CoreVideo \
+  -framework QuartzCore \
+  -framework CFNetwork \
+  -framework OpenGLES \
+  "$ROOT"/Sources/*.m \
+  -o "$APP/IPadMirror" 2> "$OUT/clang.err"
+STATUS=$?
+set -e
+
+if [ "$STATUS" -ne 0 ]; then
+    grep -v "building for iOS, but linking in .tbd file" "$OUT/clang.err" >&2 || true
+    exit "$STATUS"
+fi
+grep -v "building for iOS, but linking in .tbd file" "$OUT/clang.err" >&2 || true
+
+test -x "$APP/IPadMirror"
+cp "$ROOT/Info.plist" "$APP/Info.plist"
+printf 'APPL????' > "$APP/PkgInfo"
+
+echo "OK: $APP"
+file "$APP/IPadMirror"
+nm -u "$APP/IPadMirror" | grep -E "UIFontWeight|AVSampleBuffer|VTDecompression" || echo "OK: no hard-linked VT/ASBDL/UIFontWeight symbols"
